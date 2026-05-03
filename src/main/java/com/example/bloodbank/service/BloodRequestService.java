@@ -8,4 +8,5 @@ public interface BloodRequestService {
     BloodRequest submitRequest(BloodRequestDTO dto);
     List<BloodRequest> getAllRequests();
     BloodRequest approveRequest(Long requestId);
+    List<BloodRequest> getRequestsByUser(Long userId);
 }

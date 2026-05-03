@@ -47,7 +47,7 @@ public class BloodRequestServiceImpl implements BloodRequestService {
         BloodRequest request = requestRepo.findById(requestId).orElseThrow();
         
         // Logika OOP: Cek Stok sebelum approve
-        BloodStock stock = stockRepo.findByLocationIdLocationAndBloodType(
+        BloodStock stock = stockRepo.findByLocationAndBloodType(
             request.getLocation().getId_location(), request.getBlood_type()
         ).orElseThrow(() -> new RuntimeException("Stok tidak tersedia di lokasi ini"));
 
@@ -61,5 +61,10 @@ public class BloodRequestServiceImpl implements BloodRequestService {
         
         request.setStatus("Selesai");
         return requestRepo.save(request);
+    }
+
+    @Override
+    public List<BloodRequest> getRequestsByUser(Long userId) {
+        return requestRepo.findByUserId(userId);
     }
 }
