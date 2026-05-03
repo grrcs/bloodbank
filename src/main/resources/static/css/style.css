@@ -399,6 +399,15 @@ table { width: 100%; border-collapse: collapse; }
 @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
 
+/* ========== LEAFLET MAP ========== */
+.map-card { padding: 0; overflow: hidden; }
+.location-map { height: 380px; width: 100%; border-radius: var(--radius); }
+.leaflet-container { background: var(--bg-secondary) !important; }
+.leaflet-popup-content-wrapper { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.leaflet-popup-tip { background: var(--bg-secondary); }
+.leaflet-popup-content h4 { color: var(--red-primary); margin: 0 0 4px; }
+.leaflet-popup-content p { margin: 2px 0; font-size: 0.85rem; color: var(--text-secondary); }
+
 /* ========== RESPONSIVE ========== */
 @media (max-width: 768px) {
     .sidebar { transform: translateX(-100%); }
