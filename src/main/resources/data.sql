@@ -22,3 +22,16 @@ INSERT INTO lokasi (name, address, city, latitude, longitude) VALUES
 
 INSERT INTO lokasi (name, address, city, latitude, longitude) VALUES
 ('RSU Kota Bandung', 'Jl. Rumah Sakit No.22, Ujungberung, Kec. Ujungberung', 'Bandung', -6.9133, 107.7089);
+
+-- Seed data: Stok darah di beberapa lokasi
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (1, 'A+', 25);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (1, 'B+', 18);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (1, 'O+', 32);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (1, 'AB+', 10);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (2, 'A+', 15);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (2, 'B-', 8);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (2, 'O-', 12);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (3, 'A+', 20);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (3, 'B+', 14);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (3, 'O+', 28);
+INSERT INTO stok_darah (location_id, blood_type, quantity) VALUES (3, 'AB-', 5);

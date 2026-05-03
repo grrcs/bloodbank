@@ -26,6 +26,18 @@ const API = {
 // ========== STATE ==========
 let currentUser = null;
 let currentPage = 'dashboard';
+let cachedLocations = [];
+
+// ========== LOCATION HELPER ==========
+async function getLocationOptions(selectedId) {
+    try {
+        cachedLocations = await API.get('/lokasi');
+    } catch (e) { cachedLocations = []; }
+    if (cachedLocations.length === 0) return '<option value="">-- Belum ada lokasi --</option>';
+    return cachedLocations.map(l =>
+        `<option value="${l.id_location}" ${l.id_location === selectedId ? 'selected' : ''}>${l.name} — ${l.city}</option>`
+    ).join('');
+}
 
 // ========== TOAST ==========
 function showToast(msg, type = 'info') {
@@ -111,6 +123,28 @@ function enterApp() {
     document.getElementById('user-name').textContent = currentUser.name;
     document.getElementById('user-role').textContent = currentUser.role;
     document.getElementById('user-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+
+    const isAdmin = currentUser.role === 'admin';
+
+    // Show/hide admin-only nav items
+    document.querySelectorAll('.nav-item[data-role="admin"]').forEach(el => {
+        el.style.display = isAdmin ? '' : 'none';
+    });
+
+    // Show/hide admin-only buttons (Tambah Stok, Tambah Lokasi, etc.)
+    document.querySelectorAll('[data-admin-only]').forEach(el => {
+        el.style.display = isAdmin ? '' : 'none';
+    });
+
+    // Show/hide admin-only stat cards
+    document.querySelectorAll('[data-stat-admin]').forEach(el => {
+        el.style.display = isAdmin ? '' : 'none';
+    });
+
+    // Update welcome message
+    const header = document.querySelector('#page-dashboard .page-header p');
+    if (header) header.textContent = isAdmin ? 'Panel administrasi Blood Bank' : `Selamat datang, ${currentUser.name}! Kelola permintaan darah Anda.`;
+
     navigateTo('dashboard');
 }
 
@@ -167,25 +201,39 @@ async function loadDashboard() {
         animateCounters();
     } catch (e) { /* silent */ }
 
-    try {
-        const requests = await API.get('/blood-requests');
-        const recent = requests.slice(-5).reverse();
-        const el = document.getElementById('recent-requests');
-        if (recent.length === 0) { el.innerHTML = '<div class="empty-state">Belum ada permintaan</div>'; return; }
-        el.innerHTML = '<table class="data-table"><thead><tr><th>User</th><th>Gol. Darah</th><th>Status</th></tr></thead><tbody>' +
-            recent.map(r => `<tr><td>${r.user?.name || '-'}</td><td>${r.blood_type}</td><td><span class="badge badge-${(r.status||'').toLowerCase()}">${r.status}</span></td></tr>`).join('') +
-            '</tbody></table>';
-    } catch (e) { document.getElementById('recent-requests').innerHTML = '<div class="empty-state">Tidak dapat memuat data</div>'; }
+    const isAdm = currentUser?.role === 'admin';
 
+    // Load dashboard stock overview (mini)
     try {
         const stocks = await API.get('/blood-stocks');
-        const el = document.getElementById('blood-stock-overview');
-        if (stocks.length === 0) { el.innerHTML = '<div class="empty-state">Belum ada stok</div>'; return; }
-        const grouped = {};
-        stocks.forEach(s => { grouped[s.blood_type] = (grouped[s.blood_type] || 0) + (s.quantity || 0); });
-        el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;">' +
-            Object.entries(grouped).map(([t, q]) => `<div class="blood-type-card"><div class="blood-type-name">${t}</div><div class="blood-type-qty">${q} kantong</div></div>`).join('') + '</div>';
-    } catch (e) { document.getElementById('blood-stock-overview').innerHTML = '<div class="empty-state">Tidak dapat memuat data</div>'; }
+        const overviewEl = document.getElementById('dash-stock-overview');
+        if (stocks.length > 0) {
+            const grouped = {};
+            stocks.forEach(s => {
+                grouped[s.blood_type] = (grouped[s.blood_type] || 0) + s.quantity;
+            });
+            overviewEl.innerHTML = Object.entries(grouped).map(([t,q]) =>
+                `<div class="blood-type-card"><div class="blood-type-name">${t}</div><div class="blood-type-qty">${q} kantong</div></div>`
+            ).join('');
+        } else {
+            overviewEl.innerHTML = '<div class="empty-state">Belum ada stok</div>';
+        }
+    } catch(e) {}
+
+    // Load recent requests for dashboard
+    try {
+        const reqs = await API.get('/blood-requests');
+        const el = document.getElementById('dash-recent-requests');
+        const filtered = isAdm ? reqs.slice(0, 5) : reqs.filter(r => r.user?.id_user === currentUser?.id_user).slice(0, 5);
+        if (filtered.length === 0) {
+            el.innerHTML = '<div class="empty-state">Belum ada permintaan</div>';
+        } else {
+            el.innerHTML = filtered.map(r => `<div style="padding:0.5rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+                <div><strong>${r.blood_type}</strong> × ${r.quantity} — ${r.location?.name || '-'}</div>
+                <span class="badge badge-${(r.status||'').toLowerCase()}">${r.status}</span>
+            </div>`).join('');
+        }
+    } catch(e) {}
 }
 
 function animateCounters() {
@@ -254,36 +302,37 @@ window.deleteDonor = async function(id) {
 async function loadBloodStock() {
     try {
         const stocks = await API.get('/blood-stocks');
-        // Summary cards
-        const grouped = {};
-        stocks.forEach(s => { grouped[s.blood_type] = (grouped[s.blood_type] || 0) + (s.quantity || 0); });
-        const allTypes = ['A','B','AB','O','A+','A-','B+','B-','AB+','AB-','O+','O-'];
-        const maxQty = Math.max(1, ...Object.values(grouped));
+        const isAdmin = currentUser?.role === 'admin';
+
+        // Blood type summary cards
         const grid = document.getElementById('blood-type-grid');
-        const typesToShow = Object.keys(grouped).length > 0 ? Object.keys(grouped) : allTypes.slice(0, 4);
-        grid.innerHTML = typesToShow.map(t => {
-            const q = grouped[t] || 0;
-            const pct = Math.round((q / maxQty) * 100);
-            return `<div class="blood-type-card"><div class="blood-type-name">${t}</div><div class="blood-type-qty">${q} kantong</div><div class="blood-type-bar"><div class="blood-type-bar-fill" style="width:${pct}%"></div></div></div>`;
-        }).join('');
+        const grouped = {};
+        stocks.forEach(s => {
+            grouped[s.blood_type] = (grouped[s.blood_type] || 0) + s.quantity;
+        });
+        grid.innerHTML = Object.entries(grouped).map(([type, qty]) =>
+            `<div class="blood-type-card"><div class="blood-type-name">${type}</div><div class="blood-type-qty">${qty} kantong</div><div class="blood-type-bar"><div class="blood-type-bar-fill" style="width:${Math.min(qty * 2, 100)}%"></div></div></div>`
+        ).join('') || '<div class="empty-state">Belum ada stok</div>';
 
         // Table
         const tbody = document.getElementById('stock-tbody');
-        if (stocks.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Belum ada stok</td></tr>'; return; }
+        if (stocks.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Belum ada stok darah</td></tr>'; return; }
         tbody.innerHTML = stocks.map(s => `<tr>
             <td>${s.id_stock}</td><td>${s.location?.name || '-'}</td>
-            <td><span class="badge badge-pending">${s.blood_type}</span></td><td>${s.quantity}</td>
-            <td><button class="btn-sm btn-outline" onclick="editStock(${s.id_stock},'${s.blood_type}',${s.quantity})">Edit</button></td>
+            <td><span class="badge badge-pending">${s.blood_type}</span></td>
+            <td>${s.quantity}</td>
+            <td>${isAdmin ? `<button class="btn-sm btn-outline" onclick="editStock(${s.id_stock},'${s.blood_type}',${s.quantity})">Edit</button>` : '-'}</td>
         </tr>`).join('');
     } catch (e) { showToast('Gagal memuat stok darah', 'error'); }
 }
 
-document.getElementById('btn-add-stock').addEventListener('click', () => {
+document.getElementById('btn-add-stock').addEventListener('click', async () => {
+    const locOpts = await getLocationOptions();
     openModal('Tambah Stok Darah', `
-        <div class="form-group"><label>Location ID</label><input type="number" id="m-stock-loc" required></div>
+        <div class="form-group"><label>Lokasi PMI</label><select id="m-stock-loc" required>${locOpts}</select></div>
         <div class="form-group"><label>Golongan Darah</label>
             <select id="m-stock-type"><option>A</option><option>B</option><option>AB</option><option>O</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
-        <div class="form-group"><label>Jumlah</label><input type="number" id="m-stock-qty" required></div>
+        <div class="form-group"><label>Jumlah (kantong)</label><input type="number" id="m-stock-qty" min="1" required></div>
         <button class="btn-primary btn-full" onclick="submitStock()">Simpan</button>
     `);
 });
@@ -322,24 +371,26 @@ async function loadRequests() {
     try {
         const requests = await API.get('/blood-requests');
         const tbody = document.getElementById('requests-tbody');
-        if (requests.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Belum ada permintaan</td></tr>'; return; }
-        tbody.innerHTML = requests.map(r => `<tr>
+        const isAdmin = currentUser?.role === 'admin';
+        const filtered = isAdmin ? requests : requests.filter(r => r.user?.id_user === currentUser?.id_user);
+        if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Belum ada permintaan</td></tr>'; return; }
+        tbody.innerHTML = filtered.map(r => `<tr>
             <td>${r.id_request}</td><td>${r.user?.name || '-'}</td><td>${r.location?.name || '-'}</td>
             <td><span class="badge badge-pending">${r.blood_type}</span></td><td>${r.quantity}</td>
             <td><span class="badge badge-${(r.status||'').toLowerCase()}">${r.status}</span></td>
             <td>${r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID') : '-'}</td>
-            <td>${r.status === 'Pending' ? `<button class="btn-sm btn-success" onclick="approveReq(${r.id_request})">Approve</button>` : '-'}</td>
+            <td>${isAdmin && r.status === 'Pending' ? `<button class="btn-sm btn-success" onclick="approveReq(${r.id_request})">Approve</button>` : '-'}</td>
         </tr>`).join('');
     } catch (e) { showToast('Gagal memuat permintaan', 'error'); }
 }
 
-document.getElementById('btn-add-request').addEventListener('click', () => {
+document.getElementById('btn-add-request').addEventListener('click', async () => {
+    const locOpts = await getLocationOptions();
     openModal('Buat Permintaan Darah', `
-        <div class="form-group"><label>User ID</label><input type="number" id="m-req-uid" value="${currentUser?.id_user || ''}" required></div>
-        <div class="form-group"><label>Location ID</label><input type="number" id="m-req-loc" required></div>
+        <div class="form-group"><label>Lokasi PMI</label><select id="m-req-loc" required>${locOpts}</select></div>
         <div class="form-group"><label>Golongan Darah</label>
             <select id="m-req-type"><option>A</option><option>B</option><option>AB</option><option>O</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
-        <div class="form-group"><label>Jumlah</label><input type="number" id="m-req-qty" required></div>
+        <div class="form-group"><label>Jumlah (kantong)</label><input type="number" id="m-req-qty" min="1" required></div>
         <button class="btn-primary btn-full" onclick="submitRequest()">Kirim Permintaan</button>
     `);
 });
@@ -347,7 +398,7 @@ document.getElementById('btn-add-request').addEventListener('click', () => {
 window.submitRequest = async function() {
     try {
         await API.post('/blood-requests', {
-            userId: parseInt(document.getElementById('m-req-uid').value),
+            userId: currentUser?.id_user,
             locationId: parseInt(document.getElementById('m-req-loc').value),
             bloodType: document.getElementById('m-req-type').value,
             quantity: parseInt(document.getElementById('m-req-qty').value)
@@ -377,10 +428,11 @@ async function loadDonations() {
     } catch (e) { showToast('Gagal memuat riwayat donasi', 'error'); }
 }
 
-document.getElementById('btn-add-donation').addEventListener('click', () => {
+document.getElementById('btn-add-donation').addEventListener('click', async () => {
+    const locOpts = await getLocationOptions();
     openModal('Catat Donasi Baru', `
         <div class="form-group"><label>Donor ID</label><input type="number" id="m-don-did" required></div>
-        <div class="form-group"><label>Location ID</label><input type="number" id="m-don-loc" required></div>
+        <div class="form-group"><label>Lokasi PMI</label><select id="m-don-loc" required>${locOpts}</select></div>
         <div class="form-group"><label>Tanggal</label><input type="date" id="m-don-date" required></div>
         <div class="form-group"><label>Jumlah Darah</label><input id="m-don-qty" placeholder="misal: 350ml" required></div>
         <div class="form-group"><label>Status</label><select id="m-don-status"><option>Selesai</option><option>Pending</option></select></div>
@@ -518,21 +570,22 @@ async function loadComplaints() {
     try {
         const list = await API.get('/complaints');
         const tbody = document.getElementById('complaints-tbody');
-        if (list.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada komplain</td></tr>'; return; }
-        tbody.innerHTML = list.map(c => `<tr>
+        const isAdmin = currentUser?.role === 'admin';
+        const filtered = isAdmin ? list : list.filter(c => c.user?.id_user === currentUser?.id_user);
+        if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada komplain</td></tr>'; return; }
+        tbody.innerHTML = filtered.map(c => `<tr>
             <td>${c.id_complaint}</td><td>${c.user?.name || '-'}</td>
             <td style="white-space:normal;max-width:250px">${c.message}</td>
             <td><span class="badge badge-${(c.status||'pending').toLowerCase()}">${c.status}</span></td>
             <td>${c.created_at ? new Date(c.created_at).toLocaleDateString('id-ID') : '-'}</td>
-            <td>${c.status === 'Pending' ? `<button class="btn-sm btn-success" onclick="resolveComplaint(${c.id_complaint})">Selesaikan</button>` : '-'}</td>
+            <td>${isAdmin && c.status === 'Pending' ? `<button class="btn-sm btn-success" onclick="resolveComplaint(${c.id_complaint})">Selesaikan</button>` : '-'}</td>
         </tr>`).join('');
     } catch (e) { showToast('Gagal memuat komplain', 'error'); }
 }
 
 document.getElementById('btn-add-complaint').addEventListener('click', () => {
     openModal('Kirim Komplain', `
-        <div class="form-group"><label>User ID</label><input type="number" id="m-cmp-uid" value="${currentUser?.id_user || ''}" required></div>
-        <div class="form-group"><label>Pesan</label><textarea id="m-cmp-msg" rows="4" required></textarea></div>
+        <div class="form-group"><label>Pesan</label><textarea id="m-cmp-msg" rows="4" placeholder="Tuliskan keluhan atau masukan Anda..." required></textarea></div>
         <button class="btn-primary btn-full" onclick="submitComplaint()">Kirim</button>
     `);
 });
@@ -540,7 +593,7 @@ document.getElementById('btn-add-complaint').addEventListener('click', () => {
 window.submitComplaint = async function() {
     try {
         await API.post('/complaints', {
-            user: { id_user: parseInt(document.getElementById('m-cmp-uid').value) },
+            user: { id_user: currentUser?.id_user },
             message: document.getElementById('m-cmp-msg').value
         });
         closeModal(); showToast('Komplain berhasil dikirim', 'success'); loadComplaints();

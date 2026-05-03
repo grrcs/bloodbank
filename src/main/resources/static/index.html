@@ -117,7 +117,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                     <span>Dashboard</span>
                 </a>
-                <a href="#donors" class="nav-item" data-page="donors" id="nav-donors">
+                <a href="#donors" class="nav-item" data-page="donors" data-role="admin" id="nav-donors">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
                     <span>Data Donor</span>
                 </a>
@@ -129,7 +129,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
                     <span>Permintaan Darah</span>
                 </a>
-                <a href="#donations" class="nav-item" data-page="donations" id="nav-donations">
+                <a href="#donations" class="nav-item" data-page="donations" data-role="admin" id="nav-donations">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
                     <span>Riwayat Donasi</span>
                 </a>
@@ -178,7 +178,7 @@
                         </div>
                     </div>
                     <div class="stats-grid" id="stats-grid">
-                        <div class="stat-card stat-users">
+                        <div class="stat-card stat-users" data-stat-admin>
                             <div class="stat-icon">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                             </div>
@@ -187,7 +187,7 @@
                                 <span class="stat-label">Total User</span>
                             </div>
                         </div>
-                        <div class="stat-card stat-donors">
+                        <div class="stat-card stat-donors" data-stat-admin>
                             <div class="stat-icon">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
                             </div>
@@ -232,7 +232,7 @@
                                 <span class="stat-label">Lokasi PMI</span>
                             </div>
                         </div>
-                        <div class="stat-card stat-pending">
+                        <div class="stat-card stat-pending" data-stat-admin>
                             <div class="stat-icon">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
                             </div>
@@ -241,7 +241,7 @@
                                 <span class="stat-label">Pending</span>
                             </div>
                         </div>
-                        <div class="stat-card stat-complaints">
+                        <div class="stat-card stat-complaints" data-stat-admin>
                             <div class="stat-icon">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
                             </div>
@@ -258,7 +258,7 @@
                                 <h3>Permintaan Terbaru</h3>
                                 <a href="#requests" class="card-link">Lihat Semua</a>
                             </div>
-                            <div class="card-body" id="recent-requests">
+                            <div class="card-body" id="dash-recent-requests">
                                 <div class="empty-state">Memuat data...</div>
                             </div>
                         </div>
@@ -267,7 +267,7 @@
                                 <h3>Overview Stok Darah</h3>
                                 <a href="#blood-stock" class="card-link">Lihat Semua</a>
                             </div>
-                            <div class="card-body" id="blood-stock-overview">
+                            <div class="card-body" id="dash-stock-overview">
                                 <div class="empty-state">Memuat data...</div>
                             </div>
                         </div>
@@ -281,7 +281,7 @@
                             <h2>Data Donor</h2>
                             <p>Kelola data pendonor darah</p>
                         </div>
-                        <button class="btn-primary" id="btn-add-donor">
+                        <button class="btn-primary" id="btn-add-donor" data-admin-only>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             <span>Tambah Donor</span>
                         </button>
@@ -315,7 +315,7 @@
                             <h2>Stok Darah</h2>
                             <p>Pantau ketersediaan stok darah</p>
                         </div>
-                        <button class="btn-primary" id="btn-add-stock">
+                        <button class="btn-primary" id="btn-add-stock" data-admin-only>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             <span>Tambah Stok</span>
                         </button>
@@ -386,7 +386,7 @@
                             <h2>Riwayat Donasi</h2>
                             <p>Catatan riwayat donasi darah</p>
                         </div>
-                        <button class="btn-primary" id="btn-add-donation">
+                        <button class="btn-primary" id="btn-add-donation" data-admin-only>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             <span>Catat Donasi</span>
                         </button>
@@ -419,7 +419,7 @@
                             <h2>Lokasi PMI</h2>
                             <p>Peta lokasi layanan PMI di Bandung</p>
                         </div>
-                        <button class="btn-primary" id="btn-add-location">
+                        <button class="btn-primary" id="btn-add-location" data-admin-only>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             <span>Tambah Lokasi</span>
                         </button>
